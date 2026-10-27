@@ -1,0 +1,16 @@
+limit: 1000
+memory_size: 0x1000
+memory_mapped_io:
+  0x80: [49, 43, 50, 42, 51, 10]   # 1+2*3\n
+  0x84: []
+reports:
+  - name: step-by-step
+    slice: all
+    view: |
+      {pc:label} {D0} {D3}
+  - name: result
+    slice: last
+    view: |
+      symio[0x84]: {io:0x84:sym}
+    assert: |
+      symio[0x84]: "" >>> "1 2 3 * +"
