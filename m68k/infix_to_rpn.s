@@ -132,12 +132,8 @@ print:
     beq end                 ; \0 -> string is over
     move.l D0, (A1)
     jmp print
-    
-end:
-    halt
-    
-    
-; ERRORS
+
+
 
 error_skip:                 ; error in the middle of the line
     jsr read_char           ; read the rest
@@ -145,11 +141,15 @@ error_skip:                 ; error in the middle of the line
     bne error_skip
 error:                      ; '\n' is already read
     move.l -1, (A1)
-    halt
+    jmp end
     
 overflow:
     move.l 0xCCCCCCCC, (A1)
+    
+end:
     halt
+    
+    
 
 ; PROCEDURES
 
