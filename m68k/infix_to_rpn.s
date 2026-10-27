@@ -1,7 +1,7 @@
 .data
 .org 0x88
-input_addr: .word 0x80              ; 0 input port
-output_addr: .word 0x84             ; 4 output port
+input_addr: .word 0x80              ; 0
+output_addr: .word 0x84             ; 4
 
 buf_addr: .word 0x00                ; 8
 op_stack_top: .word 0x400           ; 12
@@ -11,6 +11,17 @@ fill_words: .word 16                ; 24
 fill_pattern: .word 0x5f5f5f5f      ; 28
 err_code: .word -1                  ; 32
 overflow_code: .word 0xCCCCCCCC     ; 36
+
+char_newline: .byte 10              ; 40
+char_space: .byte 32                ; 41
+char_zero: .byte 48                 ; 42
+char_nine: .byte 57                 ; 43
+char_lbr: .byte 40                  ; 44 left bracket
+char_rbr: .byte 41                  ; 45 right bracket
+char_plus: .byte 43                 ; 46
+char_minus: .byte 45                ; 47
+char_multiply: .byte 42             ; 48
+char_divide: .byte 47               ; 49
 
 .text
 
@@ -40,9 +51,9 @@ fill:
 main_loop:
     jsr read_char               ; D0 = next symbol
 
-    cmp.b 48, D0
+    cmp.b 42(A4), D0
     blt not_digit               ; < '0' -> not a digit
-    cmp.b 57, D0
+    cmp.b 43(A4), D0
     bgt not_digit               ; > '9' -> not a digit
                             
 
@@ -55,29 +66,29 @@ main_loop:
 not_digit:
     cmp.l 1, D1
     bne no_space            ; number ended?
-    move.b 32, D4
+    move.b 41(A4), D4
     jsr write_char          ; yes -> space after the number
     move.l 0, D1
     
 no_space:
-    cmp.b 10, D0
+    cmp.b 40(A4), D0
     beq pop_all             ; '\n' -> end of the line
-    cmp.b 32, D0
+    cmp.b 41(A4), D0
     beq main_loop           ; ' ' -> skip
 
 operator:
-    cmp.b 40, D0
+    cmp.b 44(A4), D0
     beq op_push             ; '(' -> to the stack
-    cmp.b 41, D0
+    cmp.b 45(A4), D0
     beq close_br            ; ')' -> pop until '('
     
-    cmp.b 43, D0            ; '+'
+    cmp.b 46(A4), D0        ; '+'
     beq op_valid
-    cmp.b 45, D0            ; '-'
+    cmp.b 47(A4), D0            ; '-'
     beq op_valid
-    cmp.b 42, D0            ; '*'
+    cmp.b 48(A4), D0            ; '*'
     beq op_valid
-    cmp.b 47, D0            ; '/'
+    cmp.b 49(A4), D0            ; '/'
     beq op_valid
     jmp error_skip          ; anything else is not allowed
 op_valid:
@@ -107,7 +118,7 @@ close_br:                   ; pop everything until '('
     beq error_skip          ; stack empty and no '(' -> error
     move.b (A3)+, D4
     sub.l 1, D3
-    cmp.b 40, D4            ; '(' -> drop it, continue reading
+    cmp.b 44(A4), D4            ; '(' -> drop it, continue reading
     beq main_loop
     jsr write_op
     jmp close_br
@@ -117,7 +128,7 @@ pop_all:
     cmp.l 0, D3
     beq done
     move.b (A3)+, D4
-    cmp.b 40, D4            ; '(' left on stack ->
+    cmp.b 44(A4), D4            ; '(' left on stack ->
     beq error               ; -> unbalanced brackets
     jsr write_op
     sub.l 1, D3
@@ -146,7 +157,7 @@ print:
 
 error_skip:                 ; error in the middle of the line
     jsr read_char           ; read the rest
-    cmp.b 10, D0
+    cmp.b 40(A4), D0
     bne error_skip
 error:                      ; '\n' is already read
     move.l 32(A4), D0       ; -1
@@ -165,11 +176,11 @@ end:
 ; PROCEDURES
 
 get_priority:
-    cmp.b 42, D5            ; '*'
+    cmp.b 48(A4), D5            ; '*'
     beq gp_high
-    cmp.b 47, D5            ; '/'
+    cmp.b 49(A4), D5            ; '/'
     beq gp_high
-    cmp.b 40, D5            ; '('
+    cmp.b 44(A4), D5            ; '('
     beq gp_bracket
     move.l 1, D5            ; '+' or '-'
     rts
@@ -192,7 +203,7 @@ write_char_skip:
 ; op from D4 and space after it
 write_op:
     jsr write_char
-    move.b 32, D4
+    move.b 41(A4), D4
     jsr write_char
     rts
     
@@ -202,7 +213,7 @@ read_char:
     add.l 1, D6
     cmp.l 20(A4), D6
     blt read_char_ok        ; fewer that 64 read -> ok
-    cmp.b 10, D0
+    cmp.b 40(A4), D0
     beq read_char_ok        ; 64th symbol is '\n' -> ok
     jmp overflow
 read_char_ok:
