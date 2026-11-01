@@ -1,5 +1,5 @@
 .data
-.org 0x88
+.org 0x40
 input_addr:     .word 0x80          ; 0
 output_addr:    .word 0x84          ; 4
 
@@ -24,7 +24,7 @@ char_multiply:  .byte 42            ; 48
 char_divide:    .byte 47            ; 49
 
 .text
-
+.org 0x88
 _start:
     movea.l input_addr, A4      ; a4 - start of the constants
     movea.l (A4), A0            ; a0 - input port
